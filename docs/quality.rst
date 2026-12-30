@@ -93,6 +93,84 @@ WOCE CTD Quality Codes
 :\(8\): Not used for CTD data.
 :9: Not sampled.
 
+.. _Quality Code Mappings:
+
+Quality Code Mappings
+---------------------
+
+CSIRO to WHP Quality Flags
+``````````````````````````
+
+The table below describes the one-way mapping from CSIRO 8-bit quality flags
+(unsigned integer values ``0`` through ``255``, or ``NaN`` for missing values)
+to :ref:`WOCE CTD Quality Codes <CTD Quality Codes>` (WHP flags). Because
+multiple CSIRO flag values collapse onto a single WHP flag, this mapping is not
+reversible.
+
+If CSIRO quality flags are stored or read as signed 8-bit integers (``-128`` to
+``127``), convert negative values to unsigned ``0``–``255`` values by adding
+``256`` before applying the mapping.
+
+An unsigned 8-bit CSIRO flag ``q`` encodes three fields:
+
+* **State** (top 2 bits, ``floor(q / 64)``, values ``0``–``3``): overall
+  quality state (``0`` = good, ``1`` = suspect, ``2`` = bad, ``3`` = no QC).
+* **Operation** (middle 2 bits, ``floor((q mod 64) / 16)``, values ``0``–``3``):
+  processing modifier; within the suspect state (``64``–``127``), operation
+  ``1`` (values ``80``–``95``) denotes interpolated data.
+* **Error code** (low 4 bits, ``q mod 16``, values ``0``–``15``): specific
+  diagnostic code.
+
+When translating a CSIRO flag to a WHP flag, apply the rules in the following
+precedence order:
+
+1. If the flag is ``NaN`` (missing), assign WHP flag **9** (*Not sampled*).
+2. Otherwise, if the low 4-bit error code equals ``13`` (``q mod 16 == 13``,
+   i.e., ``13, 29, 45, 61, 77, 93, 109, 125, 141, 157, 173, 189, 205, 221,
+   237, 253``), assign WHP flag **5** (*Not reported*). This rule overrides the
+   range-based rules below.
+3. Otherwise, assign the WHP flag according to the unsigned value range:
+
+.. list-table:: One-way mapping from CSIRO 8-bit quality flags to WHP CTD quality flags
+   :header-rows: 1
+
+   * - CSIRO Flag Value (unsigned)
+     - CSIRO Meaning
+     - WHP Flag
+     - WHP CTD Meaning
+   * - ``0``–``63`` (excluding ``q mod 16 == 13``)
+     - Good
+     - ``2``
+     - Acceptable measurement
+   * - ``64``–``79`` (excluding ``77``)
+     - Suspect
+     - ``3``
+     - Questionable measurement
+   * - ``80``–``95`` (excluding ``93``)
+     - Interpolated
+     - ``6``
+     - Interpolated over a pressure interval larger than 2 dbar
+   * - ``96``–``127`` (excluding ``109``, ``125``)
+     - Suspect
+     - ``3``
+     - Questionable measurement
+   * - ``128``–``191`` (excluding ``q mod 16 == 13``)
+     - Bad
+     - ``4``
+     - Bad measurement
+   * - ``192``–``255`` (excluding ``q mod 16 == 13``)
+     - No QC
+     - ``1``
+     - Not calibrated
+   * - Any value with ``q mod 16 == 13`` (overrides ranges above)
+     - Error code 13 (not reported)
+     - ``5``
+     - Not reported
+   * - ``NaN``
+     - Missing
+     - ``9``
+     - Not sampled
+
 
 ..
     .. _CTD Quality Codes:
